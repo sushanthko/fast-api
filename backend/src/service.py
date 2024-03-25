@@ -218,7 +218,7 @@ def check_status_and_update(directory, session) -> Status:
             break
 
     if status is None:
-        status = Status.UNPROCESSED
+        status = Status.LABELLED
 
     return update_status(directory, status, session)
 
@@ -259,13 +259,20 @@ def populate_database():
         session.commit()
 
 
-def get_images(img_dir: str, layer: str, identifier: str):
+def get_images(img_dir: str, layer: str, identifier: str) -> str | None:
     with Session(engine) as session:
         db_result = get_directory_result(img_dir, session)
+
+        status = db_result.status
+
+        if status != Status.PROCESSED:
+            logger.warning(f"Processing of directory [{img_dir}] is incomplete. The status is [{status}]")
+            return None
 
         for resource in db_result.resources:
             for db_layer in resource.layers:
                 if db_layer.label == layer and db_layer.identifier == identifier:
                     return db_layer.source.path
 
+    # Todo: return dark image of same resolution as input image
     return None

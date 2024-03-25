@@ -61,8 +61,8 @@ class DatasetUpdate(SQLModel):
 
 class Status(StrEnum):
     PROCESSING = 'Processing'
-    UNPROCESSED = 'Unprocessed'
     TO_LABEL = 'To label'
+    LABELLED = 'Labelled'
     PROCESSED = 'Processing completed'
 
 

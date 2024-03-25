@@ -70,7 +70,7 @@ export default {
   <div class="float-start">
     <button type="button" class="btn btn-dark" @click="cancel">Back to results</button>
   </div>
-  <div class="float-start ps-2" v-if="status === 'Unprocessed'">
+  <div class="float-start ps-2" v-if="status === 'Labelled'">
     <button type="button" class="btn btn-primary" @click="process">Process</button>
   </div>
 </template>
