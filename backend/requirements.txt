@@ -1,2 +1,7 @@
 fastapi==0.109.2
 uvicorn==0.27.1
+opencv-python-headless==4.9.0.80
+numpy==1.26.4
+scikit-image==0.22.0
+scikit-learn==1.4.0
+sqlmodel==0.0.16

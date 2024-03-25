@@ -1,0 +1,271 @@
+import logging
+
+import cv2
+import numpy as np
+from sqlalchemy.exc import NoResultFound
+from sqlmodel import Session, select, desc
+
+from .constants import ASSETS_DIR, OUTPUT_DIR
+from .dbutils import engine
+from .iputils import select_optimal_k, perform_kmeans, generate_segmented_image, generate_layer, compute_pixel_area
+from .models import Layer, Status, Result, Resource, Input, Dataset, DatasetCreate, InputCreate, Label, Data
+from .utils import cleanstr, build_path_string, get_file_name, build_new_file_path, setup_logger, is_valid_input_file, \
+    build_source, get_current_milliseconds_string, list_files_in_dir
+
+logger = setup_logger(logging.getLogger(__name__))
+
+
+def get_directory_result(directory, session) -> Result | None:
+    try:
+        return session.exec(select(Result).where(Result.directory == directory)).one()
+    except NoResultFound:
+        return None
+
+
+def check_process_status(img_dir) -> Status | None:
+    with Session(engine) as session:
+        db_result = get_directory_result(img_dir, session)
+
+    return None if db_result is None else db_result.status
+
+
+def segment_images(img_dir, max_colors):
+    with Session(engine) as session:
+        processing_status = Status.PROCESSING
+
+        db_result = get_directory_result(img_dir, session)
+
+        if db_result is None:
+            session.add(Result(status=processing_status, directory=img_dir))
+        else:
+            db_result.status = processing_status
+
+            session.add(db_result)
+
+        session.commit()
+
+    files_dir = build_path_string(ASSETS_DIR, img_dir)
+
+    logger.info(f"Segmenting images in [{files_dir}] directory")
+
+    try:
+        input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
+
+        resources = []
+
+        for input_file in input_files:
+            input_file_path = build_path_string(files_dir, input_file)
+
+            input_image = cv2.imread(input_file_path)
+
+            k = select_optimal_k(input_image, np.array(range(1, max_colors)))
+
+            kmeans = perform_kmeans(input_image, k)
+
+            centers = kmeans.cluster_centers_
+            labels = kmeans.labels_
+
+            segmented_image = generate_segmented_image(input_image, centers, labels)
+
+            output_sub_path = build_path_string(img_dir, cleanstr(get_file_name(input_file)))
+
+            output_image_path = build_path_string(OUTPUT_DIR, output_sub_path)
+
+            segmented_file = 'segmented.png'
+
+            segmented_file_path = build_new_file_path(segmented_file, output_image_path)
+
+            cv2.imwrite(segmented_file_path, segmented_image)
+
+            with Session(engine) as session:
+                results = session.exec(select(Input).where(Input.file == input_file).order_by(desc(Input.id)))
+                data = results.first()
+
+            identifier = get_current_milliseconds_string() if data is None or data.identifier == '' else data.identifier
+
+            layers = []
+
+            for index, center in enumerate(centers):
+                image_copy = segmented_image.copy()
+
+                mask = cv2.inRange(image_copy, center, center)
+
+                layer = generate_layer(image_copy, mask)
+
+                layer_file = f"layer_{index}.png"
+
+                layer_file_path = build_new_file_path(layer_file, output_image_path)
+
+                cv2.imwrite(layer_file_path, layer)
+
+                layer = Layer(source=build_source(layer_file_path, layer_file), label='', area=0.0,
+                              pixels=compute_pixel_area(mask), identifier=identifier)
+
+                layers.append(layer)
+
+            resource = Resource(original=build_source(input_file_path, input_file),
+                                output=build_source(segmented_file_path, segmented_file), layers=layers)
+
+            resources.append(resource)
+
+        to_label_status = Status.TO_LABEL
+
+        with Session(engine) as session:
+            db_result = get_directory_result(img_dir, session)
+
+            if db_result is None:
+                session.add(Result(resources=resources, status=to_label_status, directory=img_dir))
+            else:
+                db_result.status = to_label_status
+                db_result.resources = resources
+
+                session.add(db_result)
+
+            session.commit()
+    except Exception as e:
+        logger.exception(f"Error when segmenting images in [{files_dir}] directory", exc_info=e)
+
+        with Session(engine) as session:
+            db_result = get_directory_result(img_dir, session)
+
+            if db_result is not None:
+                session.delete(db_result)
+                session.commit()
+
+
+def load_results(directory, image_id) -> object:
+    if image_id is None:
+        with Session(engine) as session:
+            result = session.query(Result).where(Result.directory == directory).one()
+
+            images = [dict(resource.original) for resource in result.resources]
+
+        return dict(status=result.status.value, images=images)
+    else:
+        with Session(engine) as session:
+            resource = session.query(Resource).where(Resource.original_source_id == image_id).one()
+
+            original = dict(resource.original)
+            output = dict(resource.output)
+            layers = [dict(source=dict(layer.source), label=layer.label, id=layer.id) for layer in resource.layers]
+
+        return dict(original=original, output=output, layers=layers)
+
+
+def save_image_data(image_data: DatasetCreate) -> None:
+    logger.info(f"Saving image data: [{image_data}")
+
+    dataset = Dataset.model_validate(dict(directory=image_data.directory, description=image_data.description))
+
+    with Session(engine) as session:
+        for ipt in image_data.inputs:
+            inp = Input.model_validate(
+                dict(file=ipt.file, description=ipt.description, identifier=ipt.identifier, meta=ipt.meta))
+
+            dataset.inputs.append(inp)
+
+        session.add(dataset)
+        session.commit()
+
+
+def result_directories():
+    with Session(engine) as session:
+        return session.exec(select(Result.directory)).all()
+
+
+def list_labels(img_dir):
+    with Session(engine) as session:
+        results = session.exec(select(Label).where(Label.directory == img_dir).order_by(Label.id)).all()
+
+    return results
+
+
+def label_layers(img_dir: str, layer_data: Data):
+    with Session(engine) as session:
+        for layer in layer_data.layers:
+            label = layer.label
+
+            db_layer = session.get(Layer, layer.id)
+            db_layer.label = label
+
+            db_source = db_layer.source
+            db_source.title = label
+
+            session.add(db_layer)
+
+        session.commit()
+
+        check_status_and_update(img_dir, session)
+
+
+def process_results(directory) -> Status:
+    with Session(engine) as session:
+        return update_status(directory, Status.PROCESSED, session)
+
+
+def check_status_and_update(directory, session) -> Status:
+    status = None
+
+    db_result = get_directory_result(directory, session)
+
+    for resource in db_result.resources:
+        for layer in resource.layers:
+            if layer.label == '':
+                status = Status.TO_LABEL
+                break
+
+        if status is not None:
+            break
+
+    if status is None:
+        status = Status.UNPROCESSED
+
+    return update_status(directory, status, session)
+
+
+def update_status(directory, status, session) -> Status:
+    db_result = get_directory_result(directory, session)
+
+    if db_result.status == status:
+        return status
+    else:
+        db_result.status = status
+
+        session.add(db_result)
+        session.commit()
+
+    return status
+
+
+def populate_database():
+    logger.info('Populating database with sample data')
+
+    input_central = InputCreate(file='central.jpg', description='', identifier='id-1',
+                                meta='')
+    input_upper = InputCreate(file='upper.jpg', description='', identifier='id-2', meta='')
+
+    image_data = DatasetCreate(directory='sample', description='', inputs=[input_central, input_upper])
+
+    save_image_data(image_data)
+
+    label_base = Label(directory='sample', type='BASE', value='base')
+    label_oxide = Label(directory='sample', type='OXIDE', value='oxide')
+    label_surface = Label(directory='sample', type='SURFACE', value='surface')
+
+    sample_labels = [label_base, label_oxide, label_surface]
+
+    with Session(engine) as session:
+        session.add_all(sample_labels)
+        session.commit()
+
+
+def get_images(img_dir: str, layer: str, identifier: str):
+    with Session(engine) as session:
+        db_result = get_directory_result(img_dir, session)
+
+        for resource in db_result.resources:
+            for db_layer in resource.layers:
+                if db_layer.label == layer and db_layer.identifier == identifier:
+                    return db_layer.source.path
+
+    return None
