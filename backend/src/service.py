@@ -44,69 +44,8 @@ def segment_images(img_dir, max_colors):
 
         session.commit()
 
-    files_dir = build_path_string(ASSETS_DIR, img_dir)
-
-    logger.info(f"Segmenting images in [{files_dir}] directory")
-
     try:
-        input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
-
-        resources = []
-
-        for input_file in input_files:
-            input_file_path = build_path_string(files_dir, input_file)
-
-            input_image = cv2.imread(input_file_path)
-
-            k = select_optimal_k(input_image, np.array(range(1, max_colors)))
-
-            kmeans = perform_kmeans(input_image, k)
-
-            centers = kmeans.cluster_centers_
-            labels = kmeans.labels_
-
-            segmented_image = generate_segmented_image(input_image, centers, labels)
-
-            output_sub_path = build_path_string(img_dir, cleanstr(get_file_name(input_file)))
-
-            output_image_path = build_path_string(OUTPUT_DIR, output_sub_path)
-
-            segmented_file = 'segmented.png'
-
-            segmented_file_path = build_new_file_path(segmented_file, output_image_path)
-
-            cv2.imwrite(segmented_file_path, segmented_image)
-
-            with Session(engine) as session:
-                results = session.exec(select(Input).where(Input.file == input_file).order_by(desc(Input.id)))
-                data = results.first()
-
-            identifier = get_current_milliseconds_string() if data is None or data.identifier == '' else data.identifier
-
-            layers = []
-
-            for index, center in enumerate(centers):
-                image_copy = segmented_image.copy()
-
-                mask = cv2.inRange(image_copy, center, center)
-
-                layer = generate_layer(image_copy, mask)
-
-                layer_file = f"layer_{index}.png"
-
-                layer_file_path = build_new_file_path(layer_file, output_image_path)
-
-                cv2.imwrite(layer_file_path, layer)
-
-                layer = Layer(source=build_source(layer_file_path, layer_file), label='', area=0.0,
-                              pixels=compute_pixel_area(mask), identifier=identifier)
-
-                layers.append(layer)
-
-            resource = Resource(original=build_source(input_file_path, input_file),
-                                output=build_source(segmented_file_path, segmented_file), layers=layers)
-
-            resources.append(resource)
+        resources = segment_internal(img_dir, max_colors)
 
         to_label_status = Status.TO_LABEL
 
@@ -123,7 +62,7 @@ def segment_images(img_dir, max_colors):
 
             session.commit()
     except Exception as e:
-        logger.exception(f"Error when segmenting images in [{files_dir}] directory", exc_info=e)
+        logger.exception(f"Error when segmenting images in [{img_dir}] directory", exc_info=e)
 
         with Session(engine) as session:
             db_result = get_directory_result(img_dir, session)
@@ -276,3 +215,70 @@ def get_images(img_dir: str, layer: str, identifier: str) -> str | None:
 
     # Todo: return dark image of same resolution as input image
     return None
+
+
+def segment_internal(img_dir, max_colors) -> list[Resource]:
+    logger.info(f"Segmenting images in [{img_dir}] directory")
+
+    files_dir = build_path_string(ASSETS_DIR, img_dir)
+
+    input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
+
+    resources = []
+
+    for input_file in input_files:
+        input_file_path = build_path_string(files_dir, input_file)
+
+        input_image = cv2.imread(input_file_path)
+
+        k = select_optimal_k(input_image, np.array(range(1, max_colors)))
+
+        kmeans = perform_kmeans(input_image, k)
+
+        centers = kmeans.cluster_centers_
+        labels = kmeans.labels_
+
+        segmented_image = generate_segmented_image(input_image, centers, labels)
+
+        output_sub_path = build_path_string(img_dir, cleanstr(get_file_name(input_file)))
+
+        output_image_path = build_path_string(OUTPUT_DIR, output_sub_path)
+
+        segmented_file = 'segmented.png'
+
+        segmented_file_path = build_new_file_path(segmented_file, output_image_path)
+
+        cv2.imwrite(segmented_file_path, segmented_image)
+
+        with Session(engine) as session:
+            results = session.exec(select(Input).where(Input.file == input_file).order_by(desc(Input.id)))
+            data = results.first()
+
+        identifier = get_current_milliseconds_string() if data is None or data.identifier == '' else data.identifier
+
+        layers = []
+
+        for index, center in enumerate(centers):
+            image_copy = segmented_image.copy()
+
+            mask = cv2.inRange(image_copy, center, center)
+
+            layer = generate_layer(image_copy, mask)
+
+            layer_file = f"layer_{index}.png"
+
+            layer_file_path = build_new_file_path(layer_file, output_image_path)
+
+            cv2.imwrite(layer_file_path, layer)
+
+            layer = Layer(source=build_source(layer_file_path, layer_file), label='', area=0.0,
+                          pixels=compute_pixel_area(mask), identifier=identifier)
+
+            layers.append(layer)
+
+        resource = Resource(original=build_source(input_file_path, input_file),
+                            output=build_source(segmented_file_path, segmented_file), layers=layers)
+
+        resources.append(resource)
+
+    return resources
