@@ -8,13 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response, RedirectResponse, FileResponse
 from starlette.staticfiles import StaticFiles
 
-from src.constants import ASSETS_DIR, OUTPUT_DIR, SQLITE_FILE
-from src.dbutils import create_db_and_tables
-from src.ipconstants import MAX_COLORS
-from src.models import DatasetCreate, Data, Status
-from src.service import segment_images, load_results, result_directories, list_labels, label_layers, \
-    process_results, get_images, save_image_data, populate_database, check_process_status
-from src.utils import create_dir, setup_logger, delete_file, delete_directory, build_path_string
+from .constants import ASSETS_DIR, OUTPUT_DIR
+from .dbutils import create_db_and_tables
+from .ipconstants import MAX_COLORS
+from .models import DatasetCreate, Data, Status
+from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
+    process_results, get_images, save_image_data, populate_database, check_process_status, clear_database
+from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
 @asynccontextmanager
@@ -34,9 +34,7 @@ async def lifespan(_: FastAPI):
 
     delete_directory(sample_output_dir)
 
-    logger.info(f"Deleting [{SQLITE_FILE}]")
-
-    delete_file(SQLITE_FILE)
+    clear_database(sample_dir)
 
 
 app = FastAPI(lifespan=lifespan)

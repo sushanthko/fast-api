@@ -43,7 +43,7 @@ class DatasetBase(SQLModel):
 class Dataset(DatasetBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
-    inputs: list[Input] = Relationship(back_populates='dataset')
+    inputs: list[Input] = Relationship(back_populates='dataset', sa_relationship_kwargs=dict(cascade='all, delete'))
 
 
 class DatasetRead(DatasetBase):
@@ -76,7 +76,7 @@ class Source(SQLModel, table=True):
 
 class Layer(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    source: Optional[Source] = Relationship()
+    source: Optional[Source] = Relationship(sa_relationship_kwargs=dict(cascade='all, delete'))
     label: str
     area: float
     pixels: int
@@ -91,10 +91,12 @@ class Layer(SQLModel, table=True):
 class Resource(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
-    original: Optional[Source] = Relationship(sa_relationship_kwargs=dict(foreign_keys='[Resource.original_source_id]'))
-    output: Optional[Source] = Relationship(sa_relationship_kwargs=dict(foreign_keys='[Resource.output_source_id]'))
+    original: Optional[Source] = Relationship(
+        sa_relationship_kwargs=dict(foreign_keys='[Resource.original_source_id]', cascade='all, delete'))
+    output: Optional[Source] = Relationship(
+        sa_relationship_kwargs=dict(foreign_keys='[Resource.output_source_id]', cascade='all, delete'))
 
-    layers: list[Layer] = Relationship(back_populates='resource')
+    layers: list[Layer] = Relationship(back_populates='resource', sa_relationship_kwargs=dict(cascade='all, delete'))
 
     original_source_id: Optional[int] = Field(default=None, foreign_key='source.id')
     output_source_id: Optional[int] = Field(default=None, foreign_key='source.id')
@@ -108,7 +110,8 @@ class Result(SQLModel, table=True):
     status: Status
     directory: str
 
-    resources: list[Resource] = Relationship(back_populates='result')
+    resources: list[Resource] = Relationship(back_populates='result',
+                                             sa_relationship_kwargs=dict(cascade='all, delete'))
 
 
 class Label(SQLModel, table=True):

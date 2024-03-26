@@ -45,7 +45,11 @@ def segment_images(img_dir, max_colors):
         session.commit()
 
     try:
-        resources = segment_internal(img_dir, max_colors)
+        segment_result = segment_internal(img_dir, max_colors)
+
+        resources = segment_result['resources']
+
+        max_layers = segment_result['max_layers']
 
         to_label_status = Status.TO_LABEL
 
@@ -61,6 +65,11 @@ def segment_images(img_dir, max_colors):
                 session.add(db_result)
 
             session.commit()
+
+        labels = session.exec(select(Label).where(Label.directory == img_dir)).all()
+
+        if len(labels) == 0:
+            generate_generic_labels(img_dir, max_layers)
     except Exception as e:
         logger.exception(f"Error when segmenting images in [{img_dir}] directory", exc_info=e)
 
@@ -187,14 +196,26 @@ def populate_database():
 
     save_image_data(image_data)
 
-    label_base = Label(directory='sample', type='BASE', value='base')
-    label_oxide = Label(directory='sample', type='OXIDE', value='oxide')
-    label_surface = Label(directory='sample', type='SURFACE', value='surface')
+    generate_labels('sample', ['base', 'oxide', 'surface'])
 
-    sample_labels = [label_base, label_oxide, label_surface]
+
+def clear_database(directory: str) -> None:
+    logger.info(f"Clearing [{directory}] data from the database")
 
     with Session(engine) as session:
-        session.add_all(sample_labels)
+        db_result = session.exec(select(Result).where(Result.directory == directory)).one()
+
+        session.delete(db_result)
+
+        db_dataset = session.exec(select(Dataset).where(Dataset.directory == directory)).one()
+
+        session.delete(db_dataset)
+
+        db_labels = session.exec(select(Label).where(Label.directory == directory)).all()
+
+        for label in db_labels:
+            session.delete(label)
+
         session.commit()
 
 
@@ -217,7 +238,7 @@ def get_images(img_dir: str, layer: str, identifier: str) -> str | None:
     return None
 
 
-def segment_internal(img_dir, max_colors) -> list[Resource]:
+def segment_internal(img_dir, max_colors) -> dict:
     logger.info(f"Segmenting images in [{img_dir}] directory")
 
     files_dir = build_path_string(ASSETS_DIR, img_dir)
@@ -225,6 +246,8 @@ def segment_internal(img_dir, max_colors) -> list[Resource]:
     input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
 
     resources = []
+
+    max_layers = 0
 
     for input_file in input_files:
         input_file_path = build_path_string(files_dir, input_file)
@@ -265,7 +288,7 @@ def segment_internal(img_dir, max_colors) -> list[Resource]:
 
             layer = generate_layer(image_copy, mask)
 
-            layer_file = f"layer_{index}.png"
+            layer_file = f"layer_{index + 1}.png"
 
             layer_file_path = build_new_file_path(layer_file, output_image_path)
 
@@ -276,9 +299,33 @@ def segment_internal(img_dir, max_colors) -> list[Resource]:
 
             layers.append(layer)
 
+        layers_count = len(layers)
+
+        if layers_count > max_layers:
+            max_layers = layers_count
+
         resource = Resource(original=build_source(input_file_path, input_file),
                             output=build_source(segmented_file_path, segmented_file), layers=layers)
 
         resources.append(resource)
 
-    return resources
+    return dict(resources=resources, max_layers=max_layers)
+
+
+def generate_labels(img_dir, labels):
+    with Session(engine) as session:
+        for label in labels:
+            session.add(Label(directory=img_dir, type=label.upper(), value=label))
+
+        session.commit()
+
+
+def generate_generic_labels(img_dir, max_layers):
+    labels = []
+
+    for i in range(1, max_layers + 1):
+        label = f"layer{i}"
+
+        labels.append(label)
+
+    generate_labels(img_dir, labels)
