@@ -13,7 +13,7 @@ from .dbutils import create_db_and_tables
 from .ipconstants import MAX_COLORS
 from .models import DatasetCreate, Data, Status
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
-    process_results, get_images, save_image_data, populate_database, check_process_status, clear_database
+    process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, create_labels
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -86,9 +86,9 @@ async def segment(img_dir: ValidPathStringType, bg_tasks: BackgroundTasks, max_c
 
 
 @app.get('/results/{directory}')
-async def results(directory: ValidPathStringType, image: str | None = None):
+async def results(directory: ValidPathStringType, image: str | None = None, mode: str | None = None):
     try:
-        return JSONResponse(load_results(directory, image))
+        return JSONResponse(load_results(directory, image, mode))
     except Exception as e:
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
@@ -116,9 +116,19 @@ async def labels(img_dir: ValidPathStringType):
 
 
 @app.post('/labels/{img_dir}')
+async def labels(img_dir: str, label_list: list[str]):
+    try:
+        create_labels(img_dir, label_list)
+
+        return Response(f"Labels created for [{img_dir}] directory")
+    except Exception as e:
+        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
+
+
+@app.post('/process/{img_dir}')
 async def labels(img_dir: str, layer_data: Data):
     try:
-        label_layers(img_dir, layer_data)
+        return JSONResponse(label_layers(img_dir, layer_data))
     except Exception as e:
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
@@ -126,7 +136,7 @@ async def labels(img_dir: str, layer_data: Data):
 @app.get('/process/{img_dir}')
 async def process(img_dir: ValidPathStringType):
     try:
-        process_results(img_dir)
+        return JSONResponse(process_results(img_dir))
     except Exception as e:
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 

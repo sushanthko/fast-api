@@ -35,12 +35,10 @@ def segment_images(img_dir, max_colors):
 
         db_result = get_directory_result(img_dir, session)
 
-        if db_result is None:
-            session.add(Result(status=processing_status, directory=img_dir))
-        else:
-            db_result.status = processing_status
+        if db_result is not None:
+            session.delete(db_result)
 
-            session.add(db_result)
+        session.add(Result(status=processing_status, directory=img_dir))
 
         session.commit()
 
@@ -81,23 +79,29 @@ def segment_images(img_dir, max_colors):
                 session.commit()
 
 
-def load_results(directory, image_id) -> object:
+def load_results(directory, image_id, mode) -> object:
     if image_id is None:
         with Session(engine) as session:
             result = session.query(Result).where(Result.directory == directory).one()
 
-            images = [dict(resource.original) for resource in result.resources]
+            if mode is not None and mode == 'full':
+                return [dict(original=dict(resource.original), output=dict(resource.output),
+                             layers=[dict(data=dict(layer), source=dict(layer.source)) for layer in resource.layers])
+                        for resource in result.resources]
+
+            images = [dict(source=dict(resource.original), labelled=is_labelled(resource)) for resource in
+                      result.resources]
 
         return dict(status=result.status.value, images=images)
-    else:
-        with Session(engine) as session:
-            resource = session.query(Resource).where(Resource.original_source_id == image_id).one()
 
-            original = dict(resource.original)
-            output = dict(resource.output)
-            layers = [dict(source=dict(layer.source), label=layer.label, id=layer.id) for layer in resource.layers]
+    with Session(engine) as session:
+        resource = session.query(Resource).where(Resource.original_source_id == image_id).one()
 
-        return dict(original=original, output=output, layers=layers)
+        original = dict(resource.original)
+        output = dict(resource.output)
+        layers = [dict(source=dict(layer.source), label=layer.label, id=layer.id) for layer in resource.layers]
+
+    return dict(original=original, output=output, layers=layers)
 
 
 def save_image_data(image_data: DatasetCreate) -> None:
@@ -128,7 +132,7 @@ def list_labels(img_dir):
     return results
 
 
-def label_layers(img_dir: str, layer_data: Data):
+def label_layers(img_dir: str, layer_data: Data) -> object:
     with Session(engine) as session:
         for layer in layer_data.layers:
             label = layer.label
@@ -143,12 +147,12 @@ def label_layers(img_dir: str, layer_data: Data):
 
         session.commit()
 
-        check_status_and_update(img_dir, session)
+        return dict(status=check_status_and_update(img_dir, session))
 
 
-def process_results(directory) -> Status:
+def process_results(directory) -> object:
     with Session(engine) as session:
-        return update_status(directory, Status.PROCESSED, session)
+        return dict(status=update_status(directory, Status.PROCESSED, session))
 
 
 def check_status_and_update(directory, session) -> Status:
@@ -157,10 +161,9 @@ def check_status_and_update(directory, session) -> Status:
     db_result = get_directory_result(directory, session)
 
     for resource in db_result.resources:
-        for layer in resource.layers:
-            if layer.label == '':
-                status = Status.TO_LABEL
-                break
+        if not is_labelled(resource):
+            status = Status.TO_LABEL
+            break
 
         if status is not None:
             break
@@ -169,6 +172,14 @@ def check_status_and_update(directory, session) -> Status:
         status = Status.LABELLED
 
     return update_status(directory, status, session)
+
+
+def is_labelled(resource: Resource) -> bool:
+    for layer in resource.layers:
+        if layer.label == '':
+            return False
+
+    return True
 
 
 def update_status(directory, status, session) -> Status:
@@ -196,7 +207,7 @@ def populate_database():
 
     save_image_data(image_data)
 
-    generate_labels('sample', ['base', 'oxide', 'surface'])
+    create_labels('sample', ['base', 'oxide', 'surface'])
 
 
 def clear_database(directory: str) -> None:
@@ -250,6 +261,8 @@ def segment_internal(img_dir, max_colors) -> dict:
     max_layers = 0
 
     for input_file in input_files:
+        logger.info(f"Segmenting file: [{input_file}]")
+
         input_file_path = build_path_string(files_dir, input_file)
 
         input_image = cv2.imread(input_file_path)
@@ -312,7 +325,7 @@ def segment_internal(img_dir, max_colors) -> dict:
     return dict(resources=resources, max_layers=max_layers)
 
 
-def generate_labels(img_dir, labels):
+def create_labels(img_dir: str, labels: list[str]):
     with Session(engine) as session:
         for label in labels:
             session.add(Label(directory=img_dir, type=label.upper(), value=label))
@@ -328,4 +341,4 @@ def generate_generic_labels(img_dir, max_layers):
 
         labels.append(label)
 
-    generate_labels(img_dir, labels)
+    create_labels(img_dir, labels)

@@ -19,10 +19,6 @@ class Input(InputBase, table=True):
     dataset: Optional['Dataset'] = Relationship(back_populates='inputs')
 
 
-class InputRead(InputBase):
-    id: int
-
-
 class InputCreate(InputBase):
     dataset_id: int | None = None
 
@@ -44,10 +40,6 @@ class Dataset(DatasetBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
     inputs: list[Input] = Relationship(back_populates='dataset', sa_relationship_kwargs=dict(cascade='all, delete'))
-
-
-class DatasetRead(DatasetBase):
-    id: int
 
 
 class DatasetCreate(DatasetBase):

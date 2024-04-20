@@ -32,6 +32,6 @@ npm run build
 ```
 npm create vue@latest
 cd frontend
-npm install --save axios@latest bootstrap@latest pinia@latest vue-router@4
+npm install --save axios@latest pinia@latest vue-router@4
 npm run dev -- --host --port 8080
 ```
