@@ -75,7 +75,7 @@ def setup_logger(logger: logging.Logger, log_level=logging.DEBUG) -> logging.Log
 
 
 def list_files_in_dir(directory_path: str) -> list[str]:
-    return [file_path.name for file_path in Path(directory_path).iterdir()]
+    return [file_path.name for file_path in get_directory_contents(directory_path)]
 
 
 def is_valid_input_file(file_path: str) -> bool:
@@ -100,3 +100,15 @@ def delete_directory(directory_path: str) -> None:
 
 def is_debug_mode() -> bool:
     return int(os.getenv('DEBUG', 0)) == 1
+
+
+def is_directory(directory_path: str) -> bool:
+    return Path(directory_path).is_dir()
+
+
+def get_directory_contents(directory_path: str) -> list[Path]:
+    return [f for f in Path(directory_path).iterdir()]
+
+
+def list_inner_directories(directory_path: str) -> list[str]:
+    return [f.stem for f in get_directory_contents(directory_path) if f.is_dir()]

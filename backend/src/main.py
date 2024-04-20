@@ -13,7 +13,8 @@ from .dbutils import create_db_and_tables
 from .ipconstants import MAX_COLORS
 from .models import DatasetCreate, Data, Status
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
-    process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, create_labels
+    process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
+    create_labels, asset_directories
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -108,6 +109,11 @@ async def data(image_data: DatasetCreate):
 @app.get('/directories')
 async def directories():
     return result_directories()
+
+
+@app.get('/admin/directories')
+async def directories():
+    return asset_directories()
 
 
 @app.get('/labels/{img_dir}')

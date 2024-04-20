@@ -5,12 +5,12 @@ import numpy as np
 from sqlalchemy.exc import NoResultFound
 from sqlmodel import Session, select, desc
 
-from src.constants import ASSETS_DIR, OUTPUT_DIR
-from src.dbutils import engine
-from src.iputils import select_optimal_k, perform_kmeans, generate_segmented_image, generate_layer, compute_pixel_area
-from src.models import Layer, Status, Result, Resource, Input, Dataset, DatasetCreate, InputCreate, Label, Data
-from src.utils import cleanstr, build_path_string, get_file_name, build_new_file_path, setup_logger, is_valid_input_file, \
-    build_source, get_current_milliseconds_string, list_files_in_dir
+from .constants import ASSETS_DIR, OUTPUT_DIR
+from .dbutils import engine
+from .iputils import select_optimal_k, perform_kmeans, generate_segmented_image, generate_layer, compute_pixel_area
+from .models import Layer, Status, Result, Resource, Input, Dataset, DatasetCreate, InputCreate, Label, Data
+from .utils import cleanstr, build_path_string, get_file_name, build_new_file_path, setup_logger, is_valid_input_file, \
+    build_source, get_current_milliseconds_string, list_files_in_dir, list_inner_directories
 
 logger = setup_logger(logging.getLogger(__name__))
 
@@ -118,6 +118,10 @@ def save_image_data(image_data: DatasetCreate) -> None:
 
         session.add(dataset)
         session.commit()
+
+
+def asset_directories():
+    return list_inner_directories(ASSETS_DIR)
 
 
 def result_directories():
