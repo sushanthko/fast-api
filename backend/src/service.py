@@ -124,6 +124,12 @@ def asset_directories():
     return list_inner_directories(ASSETS_DIR)
 
 
+def list_input_files(directory: str) -> list[str]:
+    files_dir = build_path_string(ASSETS_DIR, directory)
+
+    return [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
+
+
 def result_directories():
     with Session(engine) as session:
         return session.exec(select(Result.directory)).all()
@@ -187,8 +193,6 @@ def is_labelled(resource: Resource) -> bool:
 
 
 def update_status(db_result, status, session) -> Status:
-    # db_result = get_directory_result(directory, session)
-
     if db_result.status == status:
         return status
     else:
@@ -254,9 +258,7 @@ def get_images(img_dir: str, layer: str, identifier: str) -> str | None:
 
 
 def segment_internal(img_dir, max_colors) -> dict:
-    files_dir = build_path_string(ASSETS_DIR, img_dir)
-
-    input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
+    input_files = list_input_files(img_dir)
 
     if len(input_files) == 0:
         raise Exception(f"No images found in [{img_dir}] directory")
@@ -270,7 +272,7 @@ def segment_internal(img_dir, max_colors) -> dict:
     for input_file in input_files:
         logger.info(f"Segmenting file: [{input_file}]")
 
-        input_file_path = build_path_string(files_dir, input_file)
+        input_file_path = build_path_string(ASSETS_DIR, img_dir, input_file)
 
         input_image = cv2.imread(input_file_path)
 

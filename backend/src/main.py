@@ -14,7 +14,7 @@ from .ipconstants import MAX_COLORS
 from .models import DatasetCreate, Data, Status
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
-    create_labels, asset_directories, save_labels
+    asset_directories, save_labels, list_input_files
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -117,8 +117,13 @@ async def directories():
 
 
 @app.get('/admin/directories')
-async def directories():
+async def admin_directories():
     return asset_directories()
+
+
+@app.get('/admin/inputs/{img_dir}')
+async def admin_inputs(img_dir: ValidPathStringType):
+    return list_input_files(img_dir)
 
 
 @app.get('/labels/{img_dir}')

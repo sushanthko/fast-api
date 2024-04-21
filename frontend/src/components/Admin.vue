@@ -115,6 +115,21 @@ const loadLabels = element => {
   }
 }
 
+const inputs = ref([]);
+const dataDirectory = ref('');
+
+const getInputs = element => {
+  const directory = element.value;
+
+  axios.get(`/admin/inputs/${directory}`)
+    .then(res => {
+      inputs.value = [];
+
+      res.data.forEach(input => inputs.value.push(input));
+    })
+    .catch(error => console.error(error));
+}
+
 onMounted(getDirectories)
 </script>
 
@@ -163,6 +178,36 @@ onMounted(getDirectories)
       </button>
     </div>
 
-    <div class="card-body"></div>
+    <div class="card-body">
+      <h5 class="card-title">Image Data</h5>
+
+      <div class="card-text" v-show="saveDataText"></div>
+
+      <div class="row">
+        <div class="col-2">
+          <label for="image-directory">Select directory</label>
+
+          <select id="image-directory" class="form-select" size="3" aria-label="Select directory"
+                  v-model="dataDirectory" @change="getInputs($event.target)">
+            <option v-for="directory in directories" :value=directory>{{ directory }}</option>
+          </select>
+        </div>
+
+        <div class="col-2" v-if="inputs && inputs.length >0">
+          <label for="input-file">Select input</label>
+
+          <select id="input-file" class="form-select" size="3" aria-label="Select input"
+                  v-model="dataInput" @change="loadInput($event.target)">
+            <option v-for="input in inputs" :value=input>{{ input }}</option>
+          </select>
+        </div>
+      </div>
+
+      <br>
+
+      <button class="btn btn-primary" @click="saveData($event.target)"
+              :disabled="saveImagessDisabled">Save
+      </button>
+    </div>
   </div>
 </template>
