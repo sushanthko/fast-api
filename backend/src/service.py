@@ -367,7 +367,7 @@ def save_labels(img_dir: str, labels: list[str]):
 
                 session.add(db_layer)
 
-        session.commit()
+        check_status_and_update(img_dir, session)
 
     if len(labels) > 0:
         create_labels(img_dir, labels)
