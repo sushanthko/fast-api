@@ -149,20 +149,20 @@ def label_layers(img_dir: str, layer_data: Data) -> object:
 
             session.add(db_layer)
 
-        session.commit()
+        db_result = get_directory_result(img_dir, session)
 
-        return dict(status=check_status_and_update(img_dir, session))
+        return dict(status=check_status_and_update(db_result, session))
 
 
 def process_results(directory) -> object:
     with Session(engine) as session:
-        return dict(status=update_status(directory, Status.PROCESSED, session))
+        db_result = get_directory_result(directory, session)
+
+        return dict(status=update_status(db_result, Status.PROCESSED, session))
 
 
-def check_status_and_update(directory, session) -> Status:
+def check_status_and_update(db_result, session) -> Status:
     status = None
-
-    db_result = get_directory_result(directory, session)
 
     for resource in db_result.resources:
         if not is_labelled(resource):
@@ -175,7 +175,7 @@ def check_status_and_update(directory, session) -> Status:
     if status is None:
         status = Status.LABELLED
 
-    return update_status(directory, status, session)
+    return update_status(db_result, status, session)
 
 
 def is_labelled(resource: Resource) -> bool:
@@ -186,8 +186,8 @@ def is_labelled(resource: Resource) -> bool:
     return True
 
 
-def update_status(directory, status, session) -> Status:
-    db_result = get_directory_result(directory, session)
+def update_status(db_result, status, session) -> Status:
+    # db_result = get_directory_result(directory, session)
 
     if db_result.status == status:
         return status
@@ -334,10 +334,14 @@ def segment_internal(img_dir, max_colors) -> dict:
 
 def create_labels(img_dir: str, labels: list[str]):
     with Session(engine) as session:
-        for label in labels:
-            session.add(Label(directory=img_dir, type=label.upper(), value=label))
+        create_labels_internal(img_dir, labels, session)
 
-        session.commit()
+
+def create_labels_internal(img_dir: str, labels: list[str], session: Session):
+    for label in labels:
+        session.add(Label(directory=img_dir, type=label.upper(), value=label))
+
+    session.commit()
 
 
 def generate_generic_labels(img_dir, max_layers):
@@ -361,13 +365,17 @@ def save_labels(img_dir: str, labels: list[str]):
 
         db_result = get_directory_result(img_dir, session)
 
-        for db_resource in db_result.resources:
-            for db_layer in db_resource.layers:
-                db_layer.label = ''
+        if db_result is not None:
+            reset_labels(db_result, session)
 
-                session.add(db_layer)
+        create_labels_internal(img_dir, labels, session)
 
-        check_status_and_update(img_dir, session)
 
-    if len(labels) > 0:
-        create_labels(img_dir, labels)
+def reset_labels(db_result, session):
+    for db_resource in db_result.resources:
+        for db_layer in db_resource.layers:
+            db_layer.label = ''
+
+            session.add(db_layer)
+
+    check_status_and_update(db_result, session)
