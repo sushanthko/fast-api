@@ -254,11 +254,14 @@ def get_images(img_dir: str, layer: str, identifier: str) -> str | None:
 
 
 def segment_internal(img_dir, max_colors) -> dict:
-    logger.info(f"Segmenting images in [{img_dir}] directory")
-
     files_dir = build_path_string(ASSETS_DIR, img_dir)
 
     input_files = [f for f in list_files_in_dir(files_dir) if is_valid_input_file(build_path_string(files_dir, f))]
+
+    if len(input_files) == 0:
+        raise Exception(f"No images found in [{img_dir}] directory")
+
+    logger.info(f"Segmenting images in [{img_dir}] directory")
 
     resources = []
 
@@ -346,3 +349,25 @@ def generate_generic_labels(img_dir, max_layers):
         labels.append(label)
 
     create_labels(img_dir, labels)
+
+
+def save_labels(img_dir: str, labels: list[str]):
+    with Session(engine) as session:
+        db_labels = session.exec(select(Label).where(Label.directory == img_dir)).all()
+
+        if len(db_labels) > 0:
+            for db_label in db_labels:
+                session.delete(db_label)
+
+        db_result = get_directory_result(img_dir, session)
+
+        for db_resource in db_result.resources:
+            for db_layer in db_resource.layers:
+                db_layer.label = ''
+
+                session.add(db_layer)
+
+        session.commit()
+
+    if len(labels) > 0:
+        create_labels(img_dir, labels)

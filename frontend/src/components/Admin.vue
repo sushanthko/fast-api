@@ -34,6 +34,87 @@ const segment = element => {
   }
 }
 
+const labels = ref([]);
+const label = ref('');
+const saveLabelsDisabled = ref(true);
+const saveLabelText = ref(false);
+
+const addLabel = element => {
+  const cardBody = element.closest('.card-body');
+
+  const labelValue = cardBody.querySelector('input').value;
+
+  if (labelValue && !labels.value.includes(labelValue.trim().toLowerCase())) {
+
+    labels.value.push(labelValue.trim().toLowerCase());
+
+    label.value = '';
+
+    saveLabelsDisabled.value = false;
+  }
+}
+
+const removeLabel = label => {
+  labels.value = labels.value.filter(item => label !== item);
+
+  saveLabelsDisabled.value = false;
+}
+
+const labelDirectory = ref('');
+
+const saveLabels = element => {
+  const cardBody = element.closest('.card-body');
+
+  const directory = cardBody.querySelector('select').value;
+
+  if (directory) {
+    const save = confirm(`Save labels for [${directory}] directory?`);
+
+    if (save) {
+      let status = null;
+
+      axios.get(`status/${directory}`)
+        .then(res => {
+            status = res.data;
+
+            if (status &&
+              !confirm(`Processing status of [${directory}] directory is [${status}] and will be reset. Proceed?`)) {
+              return;
+            }
+
+            axios.post(`/labels/${directory}`, labels.value)
+              .then(res => {
+                cardBody.querySelector('.card-text').innerText = res.data;
+
+                saveLabelText.value = true;
+
+                setTimeout(() => saveLabelText.value = false, 5000);
+              })
+              .catch(error => console.error(error));
+
+          }
+        )
+        .catch(error => console.error(error));
+    }
+  }
+}
+
+const loadLabels = element => {
+  const cardBody = element.closest('.card-body');
+
+  const directory = cardBody.querySelector('select').value;
+
+  if (directory) {
+    labels.value = [];
+
+    axios.get(`/labels/${directory}`)
+      .then(res => res.data.forEach(label => labels.value.push(label.value)))
+      .catch(error => console.error(error));
+
+    saveLabelsDisabled.value = true;
+  }
+}
+
 onMounted(getDirectories)
 </script>
 
@@ -55,7 +136,32 @@ onMounted(getDirectories)
       <button class="btn btn-primary" @click="segment($event.target)">Segment</button>
     </div>
 
-    <div class="card-body"></div>
+    <div class="card-body">
+      <h5 class="card-title">Create Labels</h5>
+
+      <div class="card-text" v-show="saveLabelText"></div>
+
+      <label for="label-directory">Select directory</label>
+
+      <select id="label-directory" class="form-select" size="3" aria-label="Select directory" style="max-width: 10%"
+              v-model="labelDirectory" @change="loadLabels($event.target)">
+        <option v-for="directory in directories" :value=directory>{{ directory }}</option>
+      </select>
+
+      <label for="add-label">Add label</label>
+
+      <input id="add-label" class="form-input" style="max-width: 20%" v-model="label"
+             @keyup.enter="addLabel($event.target)" placeholder="Press Enter to add a label"
+             :disabled="labelDirectory.trim().length === 0">
+
+      <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
+            @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
+      </span>
+      <br>
+      <button class="btn btn-primary" @click="saveLabels($event.target)"
+              :disabled="saveLabelsDisabled">Save
+      </button>
+    </div>
 
     <div class="card-body"></div>
   </div>

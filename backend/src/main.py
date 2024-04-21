@@ -14,7 +14,7 @@ from .ipconstants import MAX_COLORS
 from .models import DatasetCreate, Data, Status
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
-    create_labels, asset_directories
+    create_labels, asset_directories, save_labels
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -76,14 +76,19 @@ async def home():
 
 @app.get('/segment/{img_dir}')
 async def segment(img_dir: ValidPathStringType, bg_tasks: BackgroundTasks, max_colors: int | None = MAX_COLORS):
-    status = check_process_status(img_dir)
+    process_status = check_process_status(img_dir)
 
-    if status is None or status != Status.PROCESSING:
+    if process_status is None or process_status != Status.PROCESSING:
         bg_tasks.add_task(segment_images, img_dir, max_colors)
 
         return Response(f"Image segmentation has been initiated for [{img_dir}] directory")
     else:
         return Response(f"Image segmentation is in progress for [{img_dir}] directory")
+
+
+@app.get('/status/{img_dir}')
+async def status(img_dir: ValidPathStringType):
+    return check_process_status(img_dir)
 
 
 @app.get('/results/{directory}')
@@ -124,7 +129,7 @@ async def labels(img_dir: ValidPathStringType):
 @app.post('/labels/{img_dir}')
 async def labels(img_dir: str, label_list: list[str]):
     try:
-        create_labels(img_dir, label_list)
+        save_labels(img_dir, label_list)
 
         return Response(f"Labels created for [{img_dir}] directory")
     except Exception as e:

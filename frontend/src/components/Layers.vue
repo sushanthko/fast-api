@@ -234,7 +234,7 @@ onUpdated(defaultLayerClick);
 
                 <div class="col-2">
                   <label for="">Label</label>
-                  <select class="form-select" size="3" aria-label="Select label" style="overflow-y:hidden"
+                  <select class="form-select" size="3" aria-label="Select label" style="overflow-y:scroll"
                           @change="setLabel($event.target)" id="" :value="layer.label">
 
                     <option v-for="label in labels" :value=label.value>{{ label.type }}</option>
