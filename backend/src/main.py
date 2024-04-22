@@ -11,10 +11,10 @@ from starlette.staticfiles import StaticFiles
 from .constants import ASSETS_DIR, OUTPUT_DIR
 from .dbutils import create_db_and_tables
 from .ipconstants import MAX_COLORS
-from .models import DatasetCreate, Data, Status
+from .models import Data, Status, Dataset, InputBase
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
-    asset_directories, save_labels, list_input_files
+    asset_directories, save_labels, list_input_files, save_input_data
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -100,7 +100,7 @@ async def results(directory: ValidPathStringType, image: str | None = None, mode
 
 
 @app.post('/data')
-async def data(image_data: DatasetCreate):
+async def data(image_data: Dataset):
     try:
         save_image_data(image_data)
     except Exception as e:
@@ -109,6 +109,16 @@ async def data(image_data: DatasetCreate):
     directory = image_data.directory
 
     return Response(f"Metadata saved for [{directory if directory is not None else 'root'}] directory")
+
+
+@app.post('/data/{asset_dir}')
+async def asset_data(asset_dir: ValidPathStringType, input_data: InputBase):
+    try:
+        save_input_data(asset_dir, input_data)
+    except Exception as e:
+        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
+
+    return Response(f"Metadata saved for [{asset_dir}] directory")
 
 
 @app.get('/directories')

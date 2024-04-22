@@ -117,6 +117,7 @@ const loadLabels = element => {
 
 const inputs = ref([]);
 const dataDirectory = ref('');
+const dataInput = ref('');
 
 const getInputs = element => {
   const directory = element.value;
@@ -185,9 +186,9 @@ onMounted(getDirectories)
 
       <div class="row">
         <div class="col-2">
-          <label for="image-directory">Select directory</label>
+          <label for="input-directory">Select directory</label>
 
-          <select id="image-directory" class="form-select" size="3" aria-label="Select directory"
+          <select id="input-directory" class="form-select" size="3" aria-label="Select directory"
                   v-model="dataDirectory" @change="getInputs($event.target)">
             <option v-for="directory in directories" :value=directory>{{ directory }}</option>
           </select>
@@ -201,6 +202,10 @@ onMounted(getDirectories)
             <option v-for="input in inputs" :value=input>{{ input }}</option>
           </select>
         </div>
+      </div>
+
+      <div class="row">
+
       </div>
 
       <br>

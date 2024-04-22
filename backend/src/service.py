@@ -8,7 +8,7 @@ from sqlmodel import Session, select, desc
 from .constants import ASSETS_DIR, OUTPUT_DIR
 from .dbutils import engine
 from .iputils import select_optimal_k, perform_kmeans, generate_segmented_image, generate_layer, compute_pixel_area
-from .models import Layer, Status, Result, Resource, Input, Dataset, DatasetCreate, InputCreate, Label, Data
+from .models import Layer, Status, Result, Resource, Input, Dataset, Label, Data, InputBase
 from .utils import cleanstr, build_path_string, get_file_name, build_new_file_path, setup_logger, is_valid_input_file, \
     build_source, get_current_milliseconds_string, list_files_in_dir, list_inner_directories
 
@@ -104,20 +104,45 @@ def load_results(directory, image_id, mode) -> object:
     return dict(original=original, output=output, layers=layers)
 
 
-def save_image_data(image_data: DatasetCreate) -> None:
-    logger.info(f"Saving image data: [{image_data}")
-
-    dataset = Dataset.model_validate(dict(directory=image_data.directory, description=image_data.description))
+def save_image_data(image_data: Dataset) -> None:
+    logger.info(f"Saving image data: [{image_data}]")
 
     with Session(engine) as session:
-        for ipt in image_data.inputs:
-            inp = Input.model_validate(
-                dict(file=ipt.file, description=ipt.description, identifier=ipt.identifier, meta=ipt.meta))
-
-            dataset.inputs.append(inp)
-
-        session.add(dataset)
+        session.add(image_data)
         session.commit()
+
+
+def save_input_data(asset_dir: str, input_data: InputBase) -> None:
+    logger.info(f"Saving input data: [{input_data}]")
+
+    with (Session(engine) as session):
+        dataset = session.exec(select(Dataset).where(Dataset.directory == asset_dir)).first()
+
+        if dataset is None:
+            dataset = Dataset(directory=asset_dir)
+
+            dataset.inputs.append(Input.model_validate(dict(input_data)))
+
+            session.add(dataset)
+            session.commit()
+
+            return
+
+        db_input = session.exec(
+            select(Input).where(Input.dataset_id == dataset.id, Input.file == input_data.file)).first()
+
+        if db_input is None:
+            dataset.inputs.append(Input.model_validate(dict(input_data)))
+
+            session.add(dataset)
+            session.commit()
+        else:
+            db_input.identifier = input_data.identifier
+            db_input.description = input_data.description
+            db_input.meta = input_data.meta
+
+            session.add(db_input)
+            session.commit()
 
 
 def asset_directories():
@@ -207,11 +232,10 @@ def update_status(db_result, status, session) -> Status:
 def populate_database():
     logger.info('Populating database with sample data')
 
-    input_central = InputCreate(file='central.jpg', description='', identifier='id-1',
-                                meta='')
-    input_upper = InputCreate(file='upper.jpg', description='', identifier='id-2', meta='')
+    input_central = Input(file='central.jpg', description='', identifier='id-1', meta='')
+    input_upper = Input(file='upper.jpg', description='', identifier='id-2', meta='')
 
-    image_data = DatasetCreate(directory='sample', description='', inputs=[input_central, input_upper])
+    image_data = Dataset(directory='sample', description='', inputs=[input_central, input_upper])
 
     save_image_data(image_data)
 

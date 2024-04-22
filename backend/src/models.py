@@ -10,25 +10,12 @@ class InputBase(SQLModel):
     description: str | None = None
     meta: str | None = None
 
-    dataset_id: Optional[int] = Field(default=None, foreign_key='dataset.id')
-
 
 class Input(InputBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
+    dataset_id: Optional[int] = Field(default=None, foreign_key='dataset.id')
 
     dataset: Optional['Dataset'] = Relationship(back_populates='inputs')
-
-
-class InputCreate(InputBase):
-    dataset_id: int | None = None
-
-
-class InputUpdate(SQLModel):
-    file: str | None = None
-    identifier: str | None = None
-    description: str | None = None
-    meta: str | None = None
-    dataset_id: int | None = None
 
 
 class DatasetBase(SQLModel):
@@ -40,15 +27,6 @@ class Dataset(DatasetBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
 
     inputs: list[Input] = Relationship(back_populates='dataset', sa_relationship_kwargs=dict(cascade='all, delete'))
-
-
-class DatasetCreate(DatasetBase):
-    inputs: list[InputCreate]
-
-
-class DatasetUpdate(SQLModel):
-    directory: str | None = None
-    description: str | None = None
 
 
 class Status(StrEnum):
