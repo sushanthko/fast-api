@@ -8,7 +8,7 @@ from sqlmodel import Session, select, desc
 from .constants import ASSETS_DIR, OUTPUT_DIR
 from .dbutils import engine
 from .iputils import select_optimal_k, perform_kmeans, generate_segmented_image, generate_layer, compute_pixel_area
-from .models import Layer, Status, Result, Resource, Input, Dataset, Label, Data, InputBase
+from .models import Layer, Status, Result, Resource, Input, Dataset, Label, Data, InputBase, DatasetBase
 from .utils import cleanstr, build_path_string, get_file_name, build_new_file_path, setup_logger, is_valid_input_file, \
     build_source, get_current_milliseconds_string, list_files_in_dir, list_inner_directories
 
@@ -104,11 +104,11 @@ def load_results(directory, image_id, mode) -> object:
     return dict(original=original, output=output, layers=layers)
 
 
-def save_image_data(image_data: Dataset) -> None:
+def save_image_data(image_data: DatasetBase) -> None:
     logger.info(f"Saving image data: [{image_data}]")
 
     with Session(engine) as session:
-        session.add(image_data)
+        session.add(Dataset.model_validate(image_data))
         session.commit()
 
 
@@ -121,7 +121,7 @@ def save_input_data(asset_dir: str, input_data: InputBase) -> None:
         if dataset is None:
             dataset = Dataset(directory=asset_dir)
 
-            dataset.inputs.append(Input.model_validate(dict(input_data)))
+            dataset.inputs.append(Input.model_validate(input_data))
 
             session.add(dataset)
             session.commit()
@@ -132,7 +132,7 @@ def save_input_data(asset_dir: str, input_data: InputBase) -> None:
             select(Input).where(Input.dataset_id == dataset.id, Input.file == input_data.file)).first()
 
         if db_input is None:
-            dataset.inputs.append(Input.model_validate(dict(input_data)))
+            dataset.inputs.append(Input.model_validate(input_data))
 
             session.add(dataset)
             session.commit()

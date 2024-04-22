@@ -11,7 +11,7 @@ from starlette.staticfiles import StaticFiles
 from .constants import ASSETS_DIR, OUTPUT_DIR
 from .dbutils import create_db_and_tables
 from .ipconstants import MAX_COLORS
-from .models import Data, Status, Dataset, InputBase
+from .models import Data, Status, InputBase, DatasetBase
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
     asset_directories, save_labels, list_input_files, save_input_data
@@ -100,7 +100,7 @@ async def results(directory: ValidPathStringType, image: str | None = None, mode
 
 
 @app.post('/data')
-async def data(image_data: Dataset):
+async def data(image_data: DatasetBase):
     try:
         save_image_data(image_data)
     except Exception as e:
