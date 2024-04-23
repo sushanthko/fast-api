@@ -115,7 +115,7 @@ def save_image_data(image_data: DatasetBase) -> None:
 def save_input_data(asset_dir: str, input_data: InputBase) -> None:
     logger.info(f"Saving input data: [{input_data}]")
 
-    with (Session(engine) as session):
+    with Session(engine) as session:
         dataset = session.exec(select(Dataset).where(Dataset.directory == asset_dir)).first()
 
         if dataset is None:
@@ -143,6 +143,17 @@ def save_input_data(asset_dir: str, input_data: InputBase) -> None:
 
             session.add(db_input)
             session.commit()
+
+
+def get_input_data(asset_dir: str, file: str) -> InputBase | None:
+    with Session(engine) as session:
+        db_input = session.exec(
+            select(Input).join(Dataset).where(Dataset.directory == asset_dir, Input.file == file)).first()
+
+    if db_input is None:
+        return None
+
+    return InputBase.model_validate(db_input)
 
 
 def asset_directories():

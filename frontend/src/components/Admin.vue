@@ -115,19 +115,27 @@ const loadLabels = element => {
   }
 }
 
-const inputs = ref([]);
+const files = ref([]);
 const dataDirectory = ref('');
-const dataInput = ref('');
+const dataFile = ref('');
 
-const getInputs = element => {
+const getFiles = element => {
   const directory = element.value;
 
   axios.get(`/admin/inputs/${directory}`)
     .then(res => {
-      inputs.value = [];
+      files.value = [];
 
-      res.data.forEach(input => inputs.value.push(input));
+      res.data.forEach(file => files.value.push(file));
     })
+    .catch(error => console.error(error));
+}
+
+const loadFile = element => {
+  const file = element.value;
+
+  axios.get(`/data/${dataDirectory.value}?file=${file}`)
+    .then(res => dataFile.value = res.data)
     .catch(error => console.error(error));
 }
 
@@ -182,37 +190,38 @@ onMounted(getDirectories)
     <div class="card-body">
       <h5 class="card-title">Image Data</h5>
 
-      <div class="card-text" v-show="saveDataText"></div>
+<!--      <div class="card-text" v-show="saveDataText"></div>-->
 
       <div class="row">
         <div class="col-2">
           <label for="input-directory">Select directory</label>
 
           <select id="input-directory" class="form-select" size="3" aria-label="Select directory"
-                  v-model="dataDirectory" @change="getInputs($event.target)">
+                  v-model="dataDirectory" @change="getFiles($event.target)">
             <option v-for="directory in directories" :value=directory>{{ directory }}</option>
           </select>
         </div>
 
-        <div class="col-2" v-if="inputs && inputs.length >0">
+        <div class="col-2" v-if="files && files.length >0">
           <label for="input-file">Select input</label>
 
           <select id="input-file" class="form-select" size="3" aria-label="Select input"
-                  v-model="dataInput" @change="loadInput($event.target)">
-            <option v-for="input in inputs" :value=input>{{ input }}</option>
+                  v-model="dataFile" @change="loadFile($event.target)">
+            <option v-for="file in files" :value=file>{{ file }}</option>
           </select>
         </div>
       </div>
 
       <div class="row">
+        <form id="input-form" class="form"></form>
 
       </div>
 
       <br>
 
-      <button class="btn btn-primary" @click="saveData($event.target)"
-              :disabled="saveImagessDisabled">Save
-      </button>
+<!--      <button class="btn btn-primary" @click="saveData($event.target)"-->
+<!--              :disabled="saveImagesDisabled">Save-->
+<!--      </button>-->
     </div>
   </div>
 </template>

@@ -14,7 +14,7 @@ from .ipconstants import MAX_COLORS
 from .models import Data, Status, InputBase, DatasetBase
 from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status, clear_database, \
-    asset_directories, save_labels, list_input_files, save_input_data
+    asset_directories, save_labels, list_input_files, save_input_data, get_input_data
 from .utils import create_dir, setup_logger, delete_directory, build_path_string
 
 
@@ -119,6 +119,14 @@ async def asset_data(asset_dir: ValidPathStringType, input_data: InputBase):
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
     return Response(f"Metadata saved for [{asset_dir}] directory")
+
+
+@app.get('/data/{asset_dir}')
+async def input_data(asset_dir: ValidPathStringType, file: RequiredQueryStringType):
+    try:
+        return get_input_data(asset_dir, file)
+    except Exception as e:
+        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
 @app.get('/directories')
