@@ -1,6 +1,6 @@
 <script setup>
 import axios from 'axios';
-import {onMounted, ref} from 'vue';
+import {onMounted, reactive, ref} from 'vue';
 
 const directories = ref([]);
 
@@ -118,6 +118,12 @@ const loadLabels = element => {
 const files = ref([]);
 const dataDirectory = ref('');
 const dataFile = ref('');
+const formData = reactive({
+  file: '',
+  identifier: '',
+  description: '',
+  meta: ''
+})
 
 const getFiles = element => {
   const directory = element.value;
@@ -135,7 +141,7 @@ const loadFile = element => {
   const file = element.value;
 
   axios.get(`/data/${dataDirectory.value}?file=${file}`)
-    .then(res => dataFile.value = res.data)
+    .then(res => console.log(res.data))
     .catch(error => console.error(error));
 }
 
@@ -190,7 +196,7 @@ onMounted(getDirectories)
     <div class="card-body">
       <h5 class="card-title">Image Data</h5>
 
-<!--      <div class="card-text" v-show="saveDataText"></div>-->
+      <!--      <div class="card-text" v-show="saveDataText"></div>-->
 
       <div class="row">
         <div class="col-2">
@@ -203,9 +209,9 @@ onMounted(getDirectories)
         </div>
 
         <div class="col-2" v-if="files && files.length >0">
-          <label for="input-file">Select input</label>
+          <label for="input-file">Select file</label>
 
-          <select id="input-file" class="form-select" size="3" aria-label="Select input"
+          <select id="input-file" class="form-select" size="3" aria-label="Select file"
                   v-model="dataFile" @change="loadFile($event.target)">
             <option v-for="file in files" :value=file>{{ file }}</option>
           </select>
@@ -213,15 +219,24 @@ onMounted(getDirectories)
       </div>
 
       <div class="row">
-        <form id="input-form" class="form"></form>
+        <div class="col">
+          <form id="input-form" class="form">
+            <input v-model="formData.file" disabled>
 
+            <input v-model="formData.identifier">
+
+            <input v-model="formData.meta">
+
+            <input v-model="formData.description">
+          </form>
+        </div>
       </div>
 
       <br>
 
-<!--      <button class="btn btn-primary" @click="saveData($event.target)"-->
-<!--              :disabled="saveImagesDisabled">Save-->
-<!--      </button>-->
+      <!--      <button class="btn btn-primary" @click="saveData($event.target)"-->
+      <!--              :disabled="saveImagesDisabled">Save-->
+      <!--      </button>-->
     </div>
   </div>
 </template>
