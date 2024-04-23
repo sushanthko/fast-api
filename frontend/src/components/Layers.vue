@@ -96,8 +96,7 @@ const finish = () => {
       document.getElementById('finish-button').disabled = true;
     })
     .catch(error => console.error(error));
-};
-
+}
 
 const isUpdate = ref(true);
 

@@ -118,11 +118,11 @@ async def asset_data(asset_dir: ValidPathStringType, input_data: InputBase):
     except Exception as e:
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
-    return Response(f"Metadata saved for [{asset_dir}] directory")
+    return Response(f"Metadata saved for [{input_data.file}]")
 
 
 @app.get('/data/{asset_dir}')
-async def input_data(asset_dir: ValidPathStringType, file: RequiredQueryStringType):
+async def asset(asset_dir: ValidPathStringType, file: RequiredQueryStringType):
     try:
         return get_input_data(asset_dir, file)
     except Exception as e:
@@ -139,7 +139,7 @@ async def admin_directories():
     return asset_directories()
 
 
-@app.get('/admin/inputs/{img_dir}')
+@app.get('/admin/files/{img_dir}')
 async def admin_inputs(img_dir: ValidPathStringType):
     return list_input_files(img_dir)
 

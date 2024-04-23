@@ -128,8 +128,10 @@ const formData = reactive({
 const getFiles = element => {
   const directory = element.value;
 
-  axios.get(`/admin/inputs/${directory}`)
+  axios.get(`/admin/files/${directory}`)
     .then(res => {
+      dataFile.value = '';
+
       files.value = [];
 
       res.data.forEach(file => files.value.push(file));
@@ -137,11 +139,44 @@ const getFiles = element => {
     .catch(error => console.error(error));
 }
 
-const loadFile = element => {
+const loadData = element => {
   const file = element.value;
 
   axios.get(`/data/${dataDirectory.value}?file=${file}`)
-    .then(res => console.log(res.data))
+    .then(res => {
+      formData.file = '';
+      formData.identifier = '';
+      formData.meta = '';
+      formData.description = '';
+
+      const data = res.data;
+
+      if (data) {
+        formData.file = data.file;
+        formData.identifier = data.identifier;
+        formData.meta = data.meta;
+        formData.description = data.description;
+      } else {
+        formData.file = file;
+      }
+    })
+    .catch(error => console.error(error));
+}
+
+const saveDataText = ref(false);
+
+const saveData = element => {
+  const cardBody = element.closest('.card-body');
+
+  axios.post(`/data/${dataDirectory.value}`, formData)
+    .then(res => {
+      cardBody.querySelector('.card-text').innerText = res.data;
+
+      saveDataText.value = true;
+
+      setTimeout(() => saveDataText.value = false, 5000);
+
+    })
     .catch(error => console.error(error));
 }
 
@@ -157,7 +192,7 @@ onMounted(getDirectories)
 
       <div class="card-text" v-show="segmentText"></div>
 
-      <label for="select-directory">Select directory</label>
+      <label for="select-directory" class="form-label">Select directory</label>
 
       <select id="select-directory" class="form-select" size="3" aria-label="Select directory" style="max-width: 10%">
         <option v-for="directory in directories" :value=directory>{{ directory }}</option>
@@ -171,36 +206,36 @@ onMounted(getDirectories)
 
       <div class="card-text" v-show="saveLabelText"></div>
 
-      <label for="label-directory">Select directory</label>
+      <label for="label-directory" class="form-label">Select directory</label>
 
       <select id="label-directory" class="form-select" size="3" aria-label="Select directory" style="max-width: 10%"
               v-model="labelDirectory" @change="loadLabels($event.target)">
         <option v-for="directory in directories" :value=directory>{{ directory }}</option>
       </select>
 
-      <label for="add-label">Add label</label>
+      <label for="add-label" class="form-label">Add label</label>
 
-      <input id="add-label" class="form-input" style="max-width: 20%" v-model="label"
+      <input id="add-label" class="form-control" style="max-width: 20%" v-model="label"
              @keyup.enter="addLabel($event.target)" placeholder="Press Enter to add a label"
              :disabled="labelDirectory.trim().length === 0">
 
-      <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
-            @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
-      </span>
-      <br>
-      <button class="btn btn-primary" @click="saveLabels($event.target)"
-              :disabled="saveLabelsDisabled">Save
-      </button>
+      <div>
+          <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
+                @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
+          </span>
+      </div>
+
+      <button class="btn btn-primary" @click="saveLabels($event.target)" :disabled="saveLabelsDisabled">Save</button>
     </div>
 
     <div class="card-body">
       <h5 class="card-title">Image Data</h5>
 
-      <!--      <div class="card-text" v-show="saveDataText"></div>-->
+      <div class="card-text" v-show="saveDataText"></div>
 
       <div class="row">
         <div class="col-2">
-          <label for="input-directory">Select directory</label>
+          <label for="input-directory" class="form-label">Select directory</label>
 
           <select id="input-directory" class="form-select" size="3" aria-label="Select directory"
                   v-model="dataDirectory" @change="getFiles($event.target)">
@@ -209,34 +244,33 @@ onMounted(getDirectories)
         </div>
 
         <div class="col-2" v-if="files && files.length >0">
-          <label for="input-file">Select file</label>
+          <label for="input-file" class="form-label">Select file</label>
 
           <select id="input-file" class="form-select" size="3" aria-label="Select file"
-                  v-model="dataFile" @change="loadFile($event.target)">
+                  v-model="dataFile" @change="loadData($event.target)">
             <option v-for="file in files" :value=file>{{ file }}</option>
           </select>
         </div>
       </div>
 
-      <div class="row">
-        <div class="col">
-          <form id="input-form" class="form">
-            <input v-model="formData.file" disabled>
+      <div class="row" v-if="dataFile">
+        <div class="col-2">
+          <label for="input-form-file" class="form-label">File</label>
+          <input id="input-form-file" class="form-control" v-model="formData.file" readonly>
 
-            <input v-model="formData.identifier">
+          <label for="input-form-identifier" class="form-label">Identifier</label>
+          <input id="input-form-identifier" class="form-control" v-model="formData.identifier" required>
 
-            <input v-model="formData.meta">
+          <label for="input-form-meta" class="form-label">Metadata</label>
+          <input id="input-form-meta" class="form-control" v-model="formData.meta">
 
-            <input v-model="formData.description">
-          </form>
+          <label for="input-form-description" class="form-label">Description</label>
+          <input id="input-form-description" class="form-control" v-model="formData.description">
+
+          <button class="btn btn-primary" @click="saveData($event.target)">Save</button>
         </div>
       </div>
 
-      <br>
-
-      <!--      <button class="btn btn-primary" @click="saveData($event.target)"-->
-      <!--              :disabled="saveImagesDisabled">Save-->
-      <!--      </button>-->
     </div>
   </div>
 </template>
