@@ -416,3 +416,10 @@ def reset_labels(db_result, session):
             session.add(db_layer)
 
     check_status_and_update(db_result, session)
+
+
+def area_of_paint_loss():
+    # get_layer_image
+    # get_depth_map / apply_ray_trace_on_image_data
+    # compute_area_of_paint_loss
+    pass
