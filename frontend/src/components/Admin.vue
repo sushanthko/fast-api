@@ -15,6 +15,7 @@ const getDirectories = () => {
 }
 
 const segmentText = ref(false);
+const segmentDirectory = ref('');
 
 const segment = element => {
   const cardBody = element.closest('.card-body');
@@ -36,7 +37,7 @@ const segment = element => {
 
 const labels = ref([]);
 const label = ref('');
-const saveLabelsDisabled = ref(true);
+const showSaveLabels = ref(false);
 const saveLabelText = ref(false);
 
 const addLabel = element => {
@@ -50,14 +51,14 @@ const addLabel = element => {
 
     label.value = '';
 
-    saveLabelsDisabled.value = false;
+    showSaveLabels.value = true;
   }
 }
 
 const removeLabel = label => {
   labels.value = labels.value.filter(item => label !== item);
 
-  saveLabelsDisabled.value = false;
+  showSaveLabels.value = true;
 }
 
 const labelDirectory = ref('');
@@ -111,7 +112,7 @@ const loadLabels = element => {
       .then(res => res.data.forEach(label => labels.value.push(label.value)))
       .catch(error => console.error(error));
 
-    saveLabelsDisabled.value = true;
+    showSaveLabels.value = false;
   }
 }
 
@@ -192,13 +193,23 @@ onMounted(getDirectories)
 
       <div class="card-text" v-show="segmentText"></div>
 
-      <label for="select-directory" class="form-label">Select directory</label>
+      <div class="row">
+        <div class="col-2">
 
-      <select id="select-directory" class="form-select" size="3" aria-label="Select directory" style="max-width: 10%">
-        <option v-for="directory in directories" :value=directory>{{ directory }}</option>
-      </select>
+          <label for="select-directory" class="form-label">Select directory</label>
 
-      <button class="btn btn-primary" @click="segment($event.target)">Segment</button>
+          <select id="select-directory" class="form-select" size="3" aria-label="Select directory"
+                  v-model="segmentDirectory">
+            <option v-for="directory in directories" :value=directory>{{ directory }}</option>
+          </select>
+        </div>
+
+        <div class="col-2 position-relative" v-if="segmentDirectory">
+          <div class="position-absolute bottom-0 start-0">
+            <button class="btn btn-primary" @click="segment($event.target)">Segment</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card-body">
@@ -206,26 +217,43 @@ onMounted(getDirectories)
 
       <div class="card-text" v-show="saveLabelText"></div>
 
-      <label for="label-directory" class="form-label">Select directory</label>
+      <div class="row">
+        <div class="col-2">
+          <label for="label-directory" class="form-label">Select directory</label>
 
-      <select id="label-directory" class="form-select" size="3" aria-label="Select directory" style="max-width: 10%"
-              v-model="labelDirectory" @change="loadLabels($event.target)">
-        <option v-for="directory in directories" :value=directory>{{ directory }}</option>
-      </select>
+          <select id="label-directory" class="form-select" size="3" aria-label="Select directory"
+                  v-model="labelDirectory" @change="loadLabels($event.target)">
+            <option v-for="directory in directories" :value=directory>{{ directory }}</option>
+          </select>
+        </div>
 
-      <label for="add-label" class="form-label">Add label</label>
+        <div class="col" v-if="labelDirectory">
+          <div class="row">
+            <div class="col-2">
+              <label for="add-label" class="form-label">Add label</label>
 
-      <input id="add-label" class="form-control" style="max-width: 20%" v-model="label"
-             @keyup.enter="addLabel($event.target)" placeholder="Press Enter to add a label"
-             :disabled="labelDirectory.trim().length === 0">
+              <input id="add-label" class="form-control" v-model="label" @keyup.enter="addLabel($event.target)"
+                     placeholder="Press Enter to add a label" :disabled="labelDirectory.trim().length === 0">
+            </div>
 
-      <div>
-          <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
-                @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
-          </span>
+            <div>
+              <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
+                    @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
+            </span>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-2">
+              <div class="float-end">
+                <button class="btn btn-primary" @click="saveLabels($event.target)" v-show="showSaveLabels">
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <button class="btn btn-primary" @click="saveLabels($event.target)" :disabled="saveLabelsDisabled">Save</button>
     </div>
 
     <div class="card-body">
@@ -251,10 +279,8 @@ onMounted(getDirectories)
             <option v-for="file in files" :value=file>{{ file }}</option>
           </select>
         </div>
-      </div>
 
-      <div class="row" v-if="dataFile">
-        <div class="col-2">
+        <div class="col-2" v-if="dataFile">
           <label for="input-form-file" class="form-label">File</label>
           <input id="input-form-file" class="form-control" v-model="formData.file" readonly>
 
@@ -267,7 +293,9 @@ onMounted(getDirectories)
           <label for="input-form-description" class="form-label">Description</label>
           <input id="input-form-description" class="form-control" v-model="formData.description">
 
-          <button class="btn btn-primary" @click="saveData($event.target)">Save</button>
+          <div class="float-end">
+            <button class="btn btn-primary" @click="saveData($event.target)">Save</button>
+          </div>
         </div>
       </div>
 
