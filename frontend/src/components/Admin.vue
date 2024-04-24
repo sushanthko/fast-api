@@ -68,6 +68,12 @@ const saveLabels = element => {
 
   const directory = cardBody.querySelector('select').value;
 
+  if (labels.value.length === 0 && initialLabels.count === 0) {
+    console.log('Nothing to save');
+
+    return;
+  }
+
   if (directory) {
     const save = confirm(`Save labels for [${directory}] directory?`);
 
@@ -100,6 +106,8 @@ const saveLabels = element => {
   }
 }
 
+const initialLabels = reactive({count: 0});
+
 const loadLabels = element => {
   const cardBody = element.closest('.card-body');
 
@@ -109,7 +117,13 @@ const loadLabels = element => {
     labels.value = [];
 
     axios.get(`/labels/${directory}`)
-      .then(res => res.data.forEach(label => labels.value.push(label.value)))
+      .then(res => {
+        const data = res.data;
+
+        data.forEach(label => labels.value.push(label.value));
+
+        initialLabels.count = data.length;
+      })
       .catch(error => console.error(error));
 
     showSaveLabels.value = false;
