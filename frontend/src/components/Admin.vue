@@ -243,22 +243,24 @@ onMounted(getDirectories)
 
         <div class="col" v-if="labelDirectory">
           <div class="row">
-            <div class="col-2">
+            <div class="col-3">
               <label for="add-label" class="form-label">Add label</label>
 
               <input id="add-label" class="form-control" v-model="label" @keyup.enter="addLabel($event.target)"
                      placeholder="Press Enter to add a label" :disabled="labelDirectory.trim().length === 0">
             </div>
 
-            <div>
-              <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
+            <div class="col position-relative">
+              <div class="position-absolute bottom-0 start-0">
+                <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
                     @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
-            </span>
+                </span>
+              </div>
             </div>
           </div>
 
           <div class="row">
-            <div class="col-2">
+            <div class="col-3">
               <div class="float-end">
                 <button class="btn btn-primary" @click="saveLabels($event.target)" v-show="showSaveLabels">
                   Save
@@ -294,7 +296,7 @@ onMounted(getDirectories)
           </select>
         </div>
 
-        <div class="col-2" v-if="dataFile">
+        <div class="col-3" v-if="dataFile">
           <label for="input-form-file" class="form-label">File</label>
           <input id="input-form-file" class="form-control" v-model="formData.file" readonly>
 
@@ -312,7 +314,6 @@ onMounted(getDirectories)
           </div>
         </div>
       </div>
-
     </div>
   </div>
 </template>
