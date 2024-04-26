@@ -199,7 +199,7 @@ onMounted(getDirectories)
 </script>
 
 <template>
-  <div class="card">
+  <div class="card" style="height: inherit">
     <div class="card-header">Admin</div>
 
     <div class="card-body">
@@ -253,7 +253,7 @@ onMounted(getDirectories)
             <div class="col position-relative">
               <div class="position-absolute bottom-0 start-0">
                 <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
-                    @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
+                      @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
                 </span>
               </div>
             </div>
@@ -272,7 +272,7 @@ onMounted(getDirectories)
       </div>
     </div>
 
-    <div class="card-body">
+    <div class="card-body" style="height: 50%">
       <h5 class="card-title">Image Data</h5>
 
       <div class="card-text" v-show="saveDataText"></div>
