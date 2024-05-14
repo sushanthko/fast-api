@@ -229,13 +229,12 @@ def is_labelled(resource: Resource) -> bool:
 
 
 def update_status(db_result, status, session) -> Status:
-    if db_result.status == status:
-        return status
-    else:
+    if db_result.status != status:
         db_result.status = status
 
         session.add(db_result)
-        session.commit()
+
+    session.commit()
 
     return status
 

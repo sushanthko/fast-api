@@ -150,7 +150,7 @@ async def labels(img_dir: ValidPathStringType):
 
 
 @app.post('/labels/{img_dir}')
-async def labels(img_dir: str, label_list: list[str]):
+async def admin_labels(img_dir: str, label_list: list[str]):
     try:
         save_labels(img_dir, label_list)
 
@@ -160,7 +160,7 @@ async def labels(img_dir: str, label_list: list[str]):
 
 
 @app.post('/process/{img_dir}')
-async def labels(img_dir: str, layer_data: Data):
+async def layer_labels(img_dir: str, layer_data: Data):
     try:
         return JSONResponse(label_layers(img_dir, layer_data))
     except Exception as e:
