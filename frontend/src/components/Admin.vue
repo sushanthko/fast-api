@@ -226,6 +226,8 @@ onMounted(getDirectories)
       </div>
     </div>
 
+    <span class="border-bottom"></span>
+
     <div class="card-body">
       <h5 class="card-title">Create Labels</h5>
 
@@ -243,34 +245,59 @@ onMounted(getDirectories)
 
         <div class="col" v-if="labelDirectory">
           <div class="row">
-            <div class="col-3">
+            <div class="col-4">
               <label for="add-label" class="form-label">Add label</label>
 
               <input id="add-label" class="form-control" v-model="label" @keyup.enter="addLabel($event.target)"
                      placeholder="Press Enter to add a label" :disabled="labelDirectory.trim().length === 0">
             </div>
 
-            <div class="col position-relative">
+            <div class="col-2 position-relative">
               <div class="position-absolute bottom-0 start-0">
-                <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"
-                      @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="row">
-            <div class="col-3">
-              <div class="float-end">
                 <button class="btn btn-primary" @click="saveLabels($event.target)" v-show="showSaveLabels">
                   Save
                 </button>
               </div>
             </div>
+
+            <!--            <div class="col-3">-->
+            <!--              <div class="float-end">-->
+            <!--                <button class="btn btn-primary" @click="saveLabels($event.target)" v-show="showSaveLabels">-->
+            <!--                  Save-->
+            <!--                </button>-->
+            <!--              </div>-->
+            <!--            </div>-->
+
+            <!--            <div class="col position-relative">-->
+            <!--              <div class="position-absolute bottom-0 start-0">-->
+            <!--                <span class="badge rounded-pill text-bg-info mx-2 text-uppercase" v-for="label in labels"-->
+            <!--                      @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>-->
+            <!--                </span>-->
+            <!--              </div>-->
+            <!--            </div>-->
+          </div>
+
+          <div class="row">
+            <div class="col">
+              <!--              <div class="position-absolute bottom-0 start-0">-->
+              <span class="badge rounded-pill text-bg-info me-2 text-uppercase" v-for="label in labels"
+                    @click="removeLabel(label)">{{ label }}<span class="mx-2 btn-close"></span>
+                </span>
+              <!--              </div>-->
+            </div>
+            <!--            <div class="col-3">-->
+            <!--              <div class="float-end">-->
+            <!--                <button class="btn btn-primary" @click="saveLabels($event.target)" v-show="showSaveLabels">-->
+            <!--                  Save-->
+            <!--                </button>-->
+            <!--              </div>-->
+            <!--            </div>-->
           </div>
         </div>
       </div>
     </div>
+
+    <span class="border-bottom"></span>
 
     <div class="card-body" style="height: 50%">
       <h5 class="card-title">Image Data</h5>
@@ -303,13 +330,19 @@ onMounted(getDirectories)
           <label for="input-form-identifier" class="form-label">Identifier</label>
           <input id="input-form-identifier" class="form-control" v-model="formData.identifier" required>
 
-          <label for="input-form-meta" class="form-label">Metadata</label>
-          <input id="input-form-meta" class="form-control" v-model="formData.meta">
+<!--          <label for="input-form-meta" class="form-label">Metadata</label>-->
+<!--          <input id="input-form-meta" class="form-control" v-model="formData.meta">-->
 
           <label for="input-form-description" class="form-label">Description</label>
           <input id="input-form-description" class="form-control" v-model="formData.description">
+        </div>
 
-          <div class="float-end">
+        <!--          <div class="float-end">-->
+        <!--            <button class="btn btn-primary" @click="saveData($event.target)">Save</button>-->
+        <!--          </div>-->
+
+        <div class="col-2 position-relative" v-if="dataFile">
+          <div class="position-absolute bottom-0 start-0">
             <button class="btn btn-primary" @click="saveData($event.target)">Save</button>
           </div>
         </div>

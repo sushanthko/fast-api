@@ -38,7 +38,7 @@ async def lifespan(_: FastAPI):
     clear_database(sample_dir)
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(lifespan=lifespan, redoc_url='/redoc')
 
 logger = setup_logger(logging.getLogger(__name__))
 
@@ -69,12 +69,12 @@ ValidPathStringType: Type[str] = Annotated[
 RequiredQueryStringType: Type[str] = Annotated[str, Query()]
 
 
-@app.get('/', summary='Redirects to docs')
-async def home():
-    return RedirectResponse('docs')
+# @app.get('/', summary='Redirects to docs')
+# async def home():
+#     return RedirectResponse('docs')
 
 
-@app.get('/segment/{img_dir}')
+@app.get('/segment/{img_dir}', summary='Segment images in the provided directory', tags=['Administrator'])
 async def segment(img_dir: ValidPathStringType, bg_tasks: BackgroundTasks, max_colors: int | None = MAX_COLORS):
     process_status = check_process_status(img_dir)
 
@@ -86,12 +86,12 @@ async def segment(img_dir: ValidPathStringType, bg_tasks: BackgroundTasks, max_c
         return Response(f"Image segmentation is in progress for [{img_dir}] directory")
 
 
-@app.get('/status/{img_dir}')
+@app.get('/status/{img_dir}', summary='Get segmentation status for the provided directory', tags=['Administrator'])
 async def status(img_dir: ValidPathStringType):
     return check_process_status(img_dir)
 
 
-@app.get('/results/{directory}')
+@app.get('/results/{directory}', summary='Get segmentation result for the provided directory', tags=['User'])
 async def results(directory: ValidPathStringType, image: str | None = None, mode: str | None = None):
     try:
         return JSONResponse(load_results(directory, image, mode))
@@ -99,19 +99,19 @@ async def results(directory: ValidPathStringType, image: str | None = None, mode
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
-@app.post('/data')
-async def data(image_data: DatasetBase):
-    try:
-        save_image_data(image_data)
-    except Exception as e:
-        raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
+# @app.post('/data', tags=['Administrator'])
+# async def data(image_data: DatasetBase):
+#     try:
+#         save_image_data(image_data)
+#     except Exception as e:
+#         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
+#
+#     directory = image_data.directory
+#
+#     return Response(f"Metadata saved for [{directory if directory is not None else 'root'}] directory")
 
-    directory = image_data.directory
 
-    return Response(f"Metadata saved for [{directory if directory is not None else 'root'}] directory")
-
-
-@app.post('/data/{asset_dir}')
+@app.post('/data/{asset_dir}', summary='Update data for images in the provided directory', tags=['Administrator'])
 async def asset_data(asset_dir: ValidPathStringType, input_data: InputBase):
     try:
         save_input_data(asset_dir, input_data)
@@ -121,7 +121,7 @@ async def asset_data(asset_dir: ValidPathStringType, input_data: InputBase):
     return Response(f"Metadata saved for [{input_data.file}]")
 
 
-@app.get('/data/{asset_dir}')
+@app.get('/data/{asset_dir}', summary='Get data for the provided image file and directory', tags=['Administrator'])
 async def asset(asset_dir: ValidPathStringType, file: RequiredQueryStringType):
     try:
         return get_input_data(asset_dir, file)
@@ -129,27 +129,29 @@ async def asset(asset_dir: ValidPathStringType, file: RequiredQueryStringType):
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
-@app.get('/directories')
+@app.get('/directories', summary='Get a list of existing result directories', tags=['User'])
 async def directories():
     return result_directories()
 
 
-@app.get('/admin/directories')
+@app.get('/admin/directories', summary='Get a list of all asset directories', tags=['Administrator'])
 async def admin_directories():
     return asset_directories()
 
 
-@app.get('/admin/files/{img_dir}')
+@app.get('/admin/files/{img_dir}', summary='Get a list of image files in the provided directory',
+         tags=['Administrator'])
 async def admin_inputs(img_dir: ValidPathStringType):
     return list_input_files(img_dir)
 
 
-@app.get('/labels/{img_dir}')
+@app.get('/labels/{img_dir}', summary='Get a list of labels for the provided directory',
+         tags=['Administrator', 'User'])
 async def labels(img_dir: ValidPathStringType):
     return list_labels(img_dir)
 
 
-@app.post('/labels/{img_dir}')
+@app.post('/labels/{img_dir}', summary='Update labels for the provided directory', tags=['Administrator'])
 async def admin_labels(img_dir: str, label_list: list[str]):
     try:
         save_labels(img_dir, label_list)
@@ -159,7 +161,7 @@ async def admin_labels(img_dir: str, label_list: list[str]):
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
-@app.post('/process/{img_dir}')
+@app.post('/process/{img_dir}', summary='Update image layer labels for the provided directory', tags=['User'])
 async def layer_labels(img_dir: str, layer_data: Data):
     try:
         return JSONResponse(label_layers(img_dir, layer_data))
@@ -167,7 +169,7 @@ async def layer_labels(img_dir: str, layer_data: Data):
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
-@app.get('/process/{img_dir}')
+@app.get('/process/{img_dir}', summary='Process image layer labels for the provided directory', tags=['User'])
 async def process(img_dir: ValidPathStringType):
     try:
         return JSONResponse(process_results(img_dir))
@@ -175,7 +177,7 @@ async def process(img_dir: ValidPathStringType):
         raise HTTPException(status_code=HTTPStatus.BAD_REQUEST, detail=str(e))
 
 
-@app.get('/images/{img_dir}')
+@app.get('/images/{img_dir}', summary='Get layer image for the provided directory and parameters', tags=['Client'])
 async def images(img_dir: ValidPathStringType, layer: RequiredQueryStringType, identifier: RequiredQueryStringType):
     try:
         image_path = get_images(img_dir, layer, identifier)

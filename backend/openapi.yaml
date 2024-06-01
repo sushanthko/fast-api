@@ -1,0 +1,473 @@
+openapi: 3.1.0
+info:
+  title: ImgProApp
+  version: 0.1.0
+paths:
+  /segment/{img_dir}:
+    get:
+      tags:
+        - Administrator
+      summary: Segment images in the provided directory
+      operationId: segment
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+        - name: max_colors
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: 'null'
+            default: 5
+            title: Max Colors
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /status/{img_dir}:
+    get:
+      tags:
+        - Administrator
+      summary: Get segmentation status for the provided directory
+      operationId: status
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /results/{directory}:
+    get:
+      tags:
+        - User
+      summary: Get segmentation result for the provided directory
+      operationId: results
+      parameters:
+        - name: directory
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+        - name: image
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            title: Image
+        - name: mode
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            title: Mode
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /data/{asset_dir}:
+    post:
+      tags:
+        - Administrator
+      summary: Update data for images in the provided directory
+      operationId: asset_data
+      parameters:
+        - name: asset_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InputBase'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+        - Administrator
+      summary: Get data for the provided image file and directory
+      operationId: asset
+      parameters:
+        - name: asset_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+        - name: file
+          in: query
+          required: true
+          schema:
+            type: string
+            title: File
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /directories:
+    get:
+      tags:
+        - User
+      summary: Get a list of existing result directories
+      operationId: directories
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+  /admin/directories:
+    get:
+      tags:
+        - Administrator
+      summary: Get a list of all asset directories
+      operationId: admin_directories
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+  /admin/files/{img_dir}:
+    get:
+      tags:
+        - Administrator
+      summary: Get a list of image files in the provided directory
+      operationId: admin_inputs
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /labels/{img_dir}:
+    get:
+      tags:
+        - Administrator
+        - User
+      summary: Get a list of labels for the provided directory
+      operationId: labels
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+        - Administrator
+      summary: Update labels for the provided directory
+      operationId: admin_labels
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Img Dir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+              title: Label List
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /process/{img_dir}:
+    post:
+      tags:
+        - User
+      summary: Update image layer labels for the provided directory
+      operationId: layer_labels
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            type: string
+            title: Img Dir
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Data'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    get:
+      tags:
+        - User
+      summary: Process image layer labels for the provided directory
+      operationId: process
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /images/{img_dir}:
+    get:
+      tags:
+        - Client
+      summary: Get layer image for the provided directory and parameters
+      operationId: images
+      parameters:
+        - name: img_dir
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ValidPathStringType'
+        - name: layer
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Layer
+        - name: identifier
+          in: query
+          required: true
+          schema:
+            type: string
+            title: Identifier
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: { }
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Data:
+      properties:
+        layers:
+          items:
+            $ref: '#/components/schemas/LayerUpdate'
+          type: array
+          title: Layers
+      type: object
+      required:
+        - layers
+      title: Data
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    InputBase:
+      properties:
+        file:
+          type: string
+          title: File
+        identifier:
+          type: string
+          title: Identifier
+        description:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Description
+        meta:
+          anyOf:
+            - type: string
+            - type: 'null'
+          title: Meta
+      type: object
+      required:
+        - file
+        - identifier
+      title: InputBase
+    LayerUpdate:
+      properties:
+        id:
+          type: integer
+          title: Id
+        label:
+          type: string
+          title: Label
+        source:
+          $ref: '#/components/schemas/Source'
+      type: object
+      required:
+        - id
+        - label
+        - source
+      title: LayerUpdate
+    Source:
+      properties:
+        id:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          title: Id
+        path:
+          type: string
+          title: Path
+        file:
+          type: string
+          title: File
+        url:
+          type: string
+          title: Url
+        title:
+          type: string
+          title: Title
+      type: object
+      required:
+        - path
+        - file
+        - url
+        - title
+      title: Source
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+              - type: string
+              - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+      type: object
+      required:
+        - loc
+        - msg
+        - type
+      title: ValidationError
+    ValidPathStringType:
+      type: string
+      pattern: ^\S*$
+      description: >-
+        String, must not contain whitespaces or characters outside
+        [a-zA-Z0-9\_\-].
+      examples:
+        - Fall2023_strong-demand
