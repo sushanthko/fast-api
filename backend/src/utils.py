@@ -8,8 +8,8 @@ import sys
 import time
 from pathlib import Path
 
-from .constants import STATIC_BASE_URL
-from .models import Source
+from src.constants import STATIC_BASE_URL
+from src.models import Source
 
 
 def get_file_name(filepath: str) -> str:

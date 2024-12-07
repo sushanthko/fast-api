@@ -8,13 +8,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse, Response, RedirectResponse, FileResponse
 from starlette.staticfiles import StaticFiles
 
-from .constants import ASSETS_DIR, OUTPUT_DIR, SQLITE_FILE
-from .dbutils import create_db_and_tables
-from .ipconstants import MAX_COLORS
-from .models import DatasetCreate, Data, Status
-from .service import segment_images, load_results, result_directories, list_labels, label_layers, \
+from src.constants import ASSETS_DIR, OUTPUT_DIR, SQLITE_FILE
+from src.dbutils import create_db_and_tables
+from src.ipconstants import MAX_COLORS
+from src.models import DatasetCreate, Data, Status
+from src.service import segment_images, load_results, result_directories, list_labels, label_layers, \
     process_results, get_images, save_image_data, populate_database, check_process_status
-from .utils import create_dir, setup_logger, delete_file, delete_directory, build_path_string
+from src.utils import create_dir, setup_logger, delete_file, delete_directory, build_path_string
 
 
 @asynccontextmanager
