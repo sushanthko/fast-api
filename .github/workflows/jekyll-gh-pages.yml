@@ -31,6 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Run setup script
+        run: bash run.sh
       - name: Run docker compose
         uses: sudo-bot/action-docker-compose@latest
         with:
