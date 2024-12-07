@@ -31,8 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: action-docker-compose
+      - name: Run docker compose
         uses: sudo-bot/action-docker-compose@latest
         with:
-          cli-args: docker compose up -d
+          cli-args: "up"
           
